@@ -308,17 +308,26 @@ button[class*='btn-primary'] {
   display: none;
 }
 
-/* ── 移动端顶栏下拉菜单放大（SPEC：popup menu 放大）
-   antd v5 内置规则 .ant-dropdown .ant-dropdown-menu .ant-dropdown-menu-item 特异性 (0,3,0)，
-   此处同特异性 + !important 确保胜出 ── */
-.ant-dropdown.teapot-mobile-menu .ant-dropdown-menu .ant-dropdown-menu-item {
-  padding: 12px 18px !important;
+/* ── 移动端侧边栏抽屉：菜单行按压态 + 底部圆形设置按钮 ── */
+.teapot-nav-row:active {
+  background: rgba(0, 0, 0, 0.04);
 }
-.teapot-mobile-menu .ant-dropdown-menu-title-content {
-  font-size: 16px;
+.teapot-nav-gear {
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: #1a1a1d;
+  flex-shrink: 0;
 }
-.teapot-mobile-menu .ant-dropdown-menu-item .anticon {
-  font-size: 18px;
+.teapot-nav-gear:active {
+  background: #f2f3f5;
 }
 
 /* ── 移动端输入框放大态（focus 后放大按钮切换单行 ↔ 多行） ── */

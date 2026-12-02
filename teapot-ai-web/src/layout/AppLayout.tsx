@@ -1,19 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Menu, Segmented, theme, Dropdown, type MenuProps } from 'antd';
+import { Segmented, theme } from 'antd';
 import { Button } from '@agentscope-ai/design';
 import {
   SparkRoboticsLine,
   SparkMessageLine,
-  SparkCircleArrowDownLine,
-  SparkTrueLine,
+  SparkMenuLine,
 } from '@agentscope-ai/icons';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../store/auth';
 import { useMobileUIStore } from '../store/mobileUI';
-import { useWorkspaceStore } from '../store/workspace';
 import { PHONE_BP } from '../theme/breakpoints';
 import AgentSelector from './AgentSelector';
 import UserMenu from './UserMenu';
+import MobileNavDrawer from './MobileNavDrawer';
 import WorkspaceSwitcher from './WorkspaceSwitcher';
 
 /**
@@ -71,50 +70,12 @@ export default function AppLayout() {
   /** 对话页：用户信息已下沉到左栏底部（UserFooter）；系统配置入口在头像下拉里（SPEC §29.18） */
   const isChatPage = location.pathname.startsWith('/chat');
 
-  /** 移动端下拉菜单选项（对话/Agent + 空间切换组）：顶栏放不下空间选择器，
-   *  空间切换并进导航下拉，当前空间打勾 */
-  const { workspaces, activeId, loaded, load, setActive } = useWorkspaceStore();
+  /** 移动端侧边栏（左抽屉）打开态：导航/空间/用户行都在抽屉里 */
+  const [navOpen, setNavOpen] = useState(false);
+  // 路由变化（抽屉内导航跳转）后收起抽屉
   useEffect(() => {
-    if (!loaded) {
-      load();
-    }
-  }, [loaded, load]);
-
-  const mobileMenuItems = useMemo<MenuProps['items']>(() => {
-    const nav = items.map((i) => ({
-      key: i.key,
-      label: i.label,
-      icon: i.icon,
-      onClick: () => navigate(i.key),
-    }));
-    const activeKey = activeId === null ? 'ws:personal' : `ws:${activeId}`;
-    const activeName =
-      activeId === null
-        ? '个人空间'
-        : workspaces.find((w) => w.id === activeId)?.workspaceName ?? '个人空间';
-    const wsEntries = [
-      { key: 'ws:personal', label: '个人空间', id: null as number | null },
-      ...workspaces
-        .filter((w) => w.id !== null && w.id !== undefined)
-        .map((w) => ({ key: `ws:${w.id}`, label: w.workspaceName, id: w.id as number })),
-    ];
-    return [
-      ...nav,
-      { type: 'divider' },
-      {
-        type: 'group',
-        label: `空间 · 当前：${activeName}`,
-        children: wsEntries.map((w) => ({
-          key: w.key,
-          label: w.label,
-          icon: w.key === activeKey ? <SparkTrueLine /> : undefined,
-          onClick: () => setActive(w.id),
-        })),
-      },
-    ];
-  }, [items, navigate, workspaces, activeId, setActive]);
-
-  // 移动端导航已改顶栏下拉菜单，无 Drawer 打开态需随路由关闭
+    setNavOpen(false);
+  }, [location.pathname]);
 
   return (
     <div style={{ height: vvHeight ?? '100dvh', padding: isMobile ? 6 : 12, boxSizing: 'border-box' }}>
@@ -149,22 +110,16 @@ export default function AppLayout() {
                 alt="Teapot AI"
                 style={{ width: 28, height: 28, borderRadius: 999, display: 'block', flexShrink: 0 }}
               />
-              <Dropdown
-                menu={{ items: mobileMenuItems }}
-                trigger={['click']}
-                overlayClassName="teapot-mobile-menu"
-                overlayStyle={{ minWidth: 240 }}
+              <Button
+                type="text"
+                onClick={() => setNavOpen(true)}
+                style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 10px', fontSize: 16 }}
               >
-                <Button
-                  type="text"
-                  style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 10px', fontSize: 16 }}
-                >
-                  <span style={{ fontWeight: 600 }}>
-                    {items.find((i) => i.key === selectedKey)?.label || '对话'}
-                  </span>
-                  <SparkCircleArrowDownLine size={14} />
-                </Button>
-              </Dropdown>
+                <span style={{ fontWeight: 600 }}>
+                  {items.find((i) => i.key === selectedKey)?.label || '对话'}
+                </span>
+                <SparkMenuLine size={16} />
+              </Button>
             </>
           )}
           {isMobile && mobileView === 'chat' && (
@@ -245,7 +200,7 @@ export default function AppLayout() {
           <div id="topbar-history-slot" style={{ display: 'flex', alignItems: 'center' }} />
 
           {/* 业务空间簇（SPEC §28.6 图二红框：导航右、Agent 选择器左）；移动端顶栏放不下，
-              空间切换在导航下拉菜单的「空间」组里 */}
+              空间切换在侧边栏抽屉的空间组里 */}
           {!isMobile && <WorkspaceSwitcher />}
 
           {/* 对话页顶栏 Agent 选择器（原聊天区右上角，移至全局 header） */}
@@ -266,7 +221,8 @@ export default function AppLayout() {
         </main>
       </div>
 
-      {/* 移动端导航采用顶栏下拉菜单（产品决策，见 SPEC-mobile A3） */}
+      {/* 移动端侧边栏：左抽屉（导航 + 空间切换 + 用户行），顶栏按钮开启 */}
+      {isMobile && <MobileNavDrawer open={navOpen} onClose={() => setNavOpen(false)} />}
     </div>
   );
 }

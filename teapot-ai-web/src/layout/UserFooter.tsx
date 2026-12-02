@@ -5,8 +5,8 @@ import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../store/auth';
 import UserMenu from './UserMenu';
 
-/** 角色 → 中文展示名（副标题小字） */
-const ROLE_LABEL: Record<string, string> = {
+/** 角色 → 中文展示名（副标题小字）；移动端侧边栏角色胶囊共用 */
+export const ROLE_LABEL: Record<string, string> = {
   admin: '管理员',
   developer: '开发者',
   user: '用户',

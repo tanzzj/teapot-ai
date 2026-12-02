@@ -23,6 +23,8 @@ export default function UserMenu(props: {
   subtitle?: React.ReactNode;
   /** 头像尺寸（顶栏小头像 / 底部大头像） */
   avatarSize?: number;
+  /** 用户名字号（侧边栏底部用户行比顶栏/左栏更大） */
+  nameSize?: number;
 }) {
   const navigate = useNavigate();
   const { user, logout, setUserPatch } = useAuthStore();
@@ -106,7 +108,7 @@ export default function UserMenu(props: {
             <div style={{ minWidth: 0, lineHeight: 1.3 }}>
               <div
                 style={{
-                  fontSize: 13,
+                  fontSize: props.nameSize || 13,
                   fontWeight: 500,
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
