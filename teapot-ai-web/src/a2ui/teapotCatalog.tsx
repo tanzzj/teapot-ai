@@ -11,9 +11,10 @@ import { createComponentImplementation } from '@a2ui/react';
 import { num, str } from './values';
 import { TakeoutStoreList, takeoutStoreListFromProps } from './takeout/TakeoutStoreList';
 import { TakeoutOrderCard, takeoutOrderCardFromProps } from './takeout/TakeoutOrderCard';
+import { EChartsChart } from './charts/EChartsChart';
 
 /**
- * teapot 自定义 catalog 的前端注册，与后端 teapot-catalog.json 的 7 个组件一一对应；
+ * teapot 自定义 catalog 的前端注册，与后端 teapot-catalog.json 的 9 个组件一一对应；
  * basic 18 个组件走官方 basicCatalog，信封按组件盖的 catalogId 分流到两个 catalog。
  * 不带 catalogId 的函数调用按 surface 默认 catalog 解析，所以这里也注册 BASIC_FUNCTIONS。
  * 属性 schema 只描述绑定行为（动态值 / 校验规则），字面量形状由后端按官方 JSON Schema 把关。
@@ -253,6 +254,67 @@ const FileDrop = createComponentImplementation(
   },
 );
 
+const chartPointSchema = z.object({
+  label: z.string(),
+  value: z.number(),
+});
+
+const LineChart = createComponentImplementation(
+  {
+    name: 'LineChart',
+    schema: z.object({
+      title: DynamicStringSchema.optional(),
+      points: z.array(chartPointSchema),
+      unit: z.string().optional(),
+      color: z.string().optional(),
+      height: z.number().optional(),
+      smooth: z.boolean().optional(),
+      showArea: z.boolean().optional(),
+      weight: weightSchema,
+    }),
+  },
+  ({ props }) => (
+    <div style={flexOf(props.weight)}>
+      <EChartsChart
+        kind="line"
+        title={props.title}
+        points={props.points ?? []}
+        unit={props.unit}
+        color={props.color}
+        height={props.height}
+        smooth={props.smooth}
+        showArea={props.showArea}
+      />
+    </div>
+  ),
+);
+
+const BarChart = createComponentImplementation(
+  {
+    name: 'BarChart',
+    schema: z.object({
+      title: DynamicStringSchema.optional(),
+      points: z.array(chartPointSchema),
+      unit: z.string().optional(),
+      color: z.string().optional(),
+      height: z.number().optional(),
+      weight: weightSchema,
+    }),
+  },
+  ({ props }) => (
+    <div style={flexOf(props.weight)}>
+      <EChartsChart
+        kind="bar"
+        title={props.title}
+        points={props.points ?? []}
+        unit={props.unit}
+        color={props.color}
+        height={props.height}
+      />
+    </div>
+  ),
+);
+
 const StoreList = createComponentImplementation(
   {
     name: 'TakeoutStoreList',
@@ -304,6 +366,6 @@ const OrderCard = createComponentImplementation(
 export const teapotCatalog = new Catalog(
   'teamer:a2ui/teapot',
   '1.0',
-  [Table, Alert, Badge, ProgressBar, FileDrop, StoreList, OrderCard],
+  [Table, Alert, Badge, ProgressBar, FileDrop, LineChart, BarChart, StoreList, OrderCard],
   BASIC_FUNCTIONS,
 );
