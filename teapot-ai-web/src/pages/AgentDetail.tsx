@@ -2062,9 +2062,9 @@ export default function AgentDetailPage() {
                           <Form.Item
                             name={['a2ui', 'catalogResource']}
                             label="Catalog 资源路径"
-                            tooltip="组件目录 JSON 在服务端 classpath 的路径，留空 = 扩展内置 a2ui/basic-catalog.json；自定义目录需将文件放入服务端 resources，保存时校验存在性"
+                            tooltip="支持服务端 classpath 路径或 HTTP(S) URL。classpath 目录保存时校验存在性；HTTP(S) 目录在 Agent 装配时读取并缓存在内存，不落盘，拉取失败会降级到内置 basic catalog。留空 = 扩展内置基础目录"
                           >
-                            <Input allowClear placeholder="a2ui/basic-catalog.json" />
+                            <Input allowClear placeholder="a2ui/teapot-catalog.json 或 https://example.com/catalog.json" />
                           </Form.Item>
                         </Col>
                       </Row>

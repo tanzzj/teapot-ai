@@ -9,6 +9,7 @@ import lombok.Data;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -571,9 +572,8 @@ public class AgentFeature {
     }
 
     /**
-     * a2ui 命名空间校验：启用时自定义 catalogResource 必须真实存在于服务端 classpath
-     * （catalog 在 A2uiMiddleware 构造期加载，缺失会导致该 Agent 每轮构建失败，故保存即拦截）；
-     * maxComponents 区间 [1,500]。
+     * a2ui 命名空间校验：启用时 classpath catalogResource 必须真实存在；HTTP(S) catalog 由 SDK
+     * 在 A2uiMiddleware 构造期读取，保存时不发网络请求；maxComponents 区间 [1,500]。
      */
     private void validateA2ui() {
         A2ui cfg = getA2ui();
@@ -586,6 +586,7 @@ public class AgentFeature {
         }
         String resource = cfg.getCatalogResource();
         if (!isBlank(resource)
+                && !isRemoteCatalog(resource.trim())
                 && AgentFeature.class.getClassLoader().getResource(resource.trim()) == null) {
             throw new BizException("a2ui catalogResource 不存在（服务端 classpath）：" + resource.trim());
         }
@@ -593,6 +594,11 @@ public class AgentFeature {
         if (preference != null && preference.trim().length() > A2UI_PREFERENCE_MAX_LENGTH) {
             throw new BizException("a2ui appendPreference 最多 " + A2UI_PREFERENCE_MAX_LENGTH + " 字符");
         }
+    }
+
+    private static boolean isRemoteCatalog(String resource) {
+        String lower = resource.toLowerCase(Locale.ROOT);
+        return lower.startsWith("http://") || lower.startsWith("https://");
     }
 
     /**
@@ -940,7 +946,7 @@ public class AgentFeature {
         private Boolean enabled;
         /** 组件目录标识（信封 catalogId 字段），留空 = agentscope.io:a2ui/basic */
         private String catalogId;
-        /** 组件目录 classpath 资源路径，留空 = a2ui/basic-catalog.json（扩展 jar 内置基础目录） */
+        /** 组件目录资源：classpath 路径或 HTTP(S) URL；留空 = 扩展内置基础目录 */
         private String catalogResource;
         /**
          * 组件白名单（SDK A2uiConfig.catalogComponents）：只把这些组件编进渲染子 Agent 的目录指南，
