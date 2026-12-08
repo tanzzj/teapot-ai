@@ -29,8 +29,10 @@ export interface TakeoutStore {
   eta?: number | string;
   desc?: string;
   items?: TakeoutStoreItem[];
+  /** 右侧竖排菜品图，适合图片为主的店铺推荐 */
+  layout?: 'default' | 'dishes-right';
   actionText?: string;
-  /** 点击按钮派发的消息文本，缺省用 actionText */
+  /** 点击按钮派发的消息文本，缺省为 actionText + 店名 */
   actionValue?: string;
 }
 
@@ -59,6 +61,8 @@ function StoreCard({ store, disabled, onAction }: {
     etaText(store.eta),
   ].filter((x): x is string => !!x);
   const actionText = store.actionText ?? '进店逛逛';
+  const actionValue = store.actionValue || (store.name ? `${actionText}：${store.name}` : actionText);
+  const dishesRight = store.layout === 'dishes-right';
 
   return (
     <div
@@ -113,57 +117,71 @@ function StoreCard({ store, disabled, onAction }: {
         </div>
       </div>
 
-      {(store.items ?? []).map((item, i) => (
-        <div key={i} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          <Thumb src={item.image} size={52} />
-          <div style={{ minWidth: 0, flex: 1 }}>
-            <div
-              style={{
-                fontSize: 13,
-                color: C.fg,
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              {item.name ?? ''}
-            </div>
-            <div
-              style={{
-                fontSize: 11.5,
-                color: C.fg3,
-                marginTop: 2,
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              {[item.sales, item.rank].filter(Boolean).join(' · ')}
-            </div>
+      {dishesRight ? (
+        <div style={{ display: 'flex', gap: 10, alignItems: 'center', minHeight: 102 }}>
+          <div style={{ minWidth: 0, flex: 1, fontSize: 12, color: C.fg2, lineHeight: 1.6 }}>
+            {store.desc}
           </div>
-          {item.price !== undefined && item.price !== '' ? (
-            <div style={{ flex: '0 0 auto', fontSize: 13, fontWeight: 600, color: C.price }}>
-              {money(item.price)}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, flex: '0 0 auto' }}>
+            {(store.items ?? []).map((item, i) => (
+              <Thumb key={i} src={item.image} size={72} />
+            ))}
+          </div>
+        </div>
+      ) : (
+        <>
+          {(store.items ?? []).map((item, i) => (
+            <div key={i} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              <Thumb src={item.image} size={64} />
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <div
+                  style={{
+                    fontSize: 13,
+                    color: C.fg,
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {item.name ?? ''}
+                </div>
+                <div
+                  style={{
+                    fontSize: 11.5,
+                    color: C.fg3,
+                    marginTop: 2,
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {[item.sales, item.rank].filter(Boolean).join(' · ')}
+                </div>
+              </div>
+              {item.price !== undefined && item.price !== '' ? (
+                <div style={{ flex: '0 0 auto', fontSize: 13, fontWeight: 600, color: C.price }}>
+                  {money(item.price)}
+                </div>
+              ) : null}
+            </div>
+          ))}
+          {store.desc ? (
+            <div
+              style={{
+                fontSize: 12,
+                color: C.fg2,
+                lineHeight: 1.5,
+                display: '-webkit-box',
+                WebkitBoxOrient: 'vertical',
+                WebkitLineClamp: 2,
+                overflow: 'hidden',
+              }}
+            >
+              {store.desc}
             </div>
           ) : null}
-        </div>
-      ))}
-
-      {store.desc ? (
-        <div
-          style={{
-            fontSize: 12,
-            color: C.fg2,
-            lineHeight: 1.5,
-            display: '-webkit-box',
-            WebkitBoxOrient: 'vertical',
-            WebkitLineClamp: 2,
-            overflow: 'hidden',
-          }}
-        >
-          {store.desc}
-        </div>
-      ) : null}
+        </>
+      )}
 
       <div style={{ marginTop: 'auto' }}>
         <PillButton
@@ -171,7 +189,7 @@ function StoreCard({ store, disabled, onAction }: {
           kind="primary"
           text={actionText}
           disabled={disabled}
-          onClick={() => onAction?.(store.actionValue || actionText)}
+          onClick={() => onAction?.(actionValue)}
         />
       </div>
     </div>
@@ -182,7 +200,7 @@ export function TakeoutStoreList({ title, stores, disabled, onAction }: TakeoutS
   // 演示回落：完全没给 stores 时整卡渲染 mock；给了就只按真实数据渲染，不与 mock 混用
   const mocked = !stores?.length;
   const list = mocked ? MOCK_STORES : stores;
-  const heading = title ?? (mocked ? '附近高分外卖' : undefined);
+  const heading = title;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
       {heading ? (
@@ -217,6 +235,7 @@ export function takeoutStoreListFromProps(raw: Record<string, unknown>): Takeout
       minOrder: numOrStr(s.minOrder),
       eta: numOrStr(s.eta),
       desc: str(s.desc),
+      layout: s.layout === 'dishes-right' ? 'dishes-right' : undefined,
       items: objs(s.items).map((it) => ({
         name: str(it.name),
         image: str(it.image),
