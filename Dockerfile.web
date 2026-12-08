@@ -1,0 +1,13 @@
+# Teapot AI 前端静态站 + 反代（对齐 114 上那份源码编译 nginx 的站点行为）。
+#
+# 构建前置：cd teapot-ai-web && npm ci && npm run build   → 产出 teapot-ai-web/dist
+# 然后：docker build -f Dockerfile.web -t teapot-web:latest .
+#
+# 容器里 nginx 只做两件事：托管 dist（SPA 回退）+ 把 /api/ 与 /agui/ 反代到 teapot:9126。
+# 前端 axios 的 baseURL 是 '/'，所以浏览器侧同源，无需配 CORS。
+FROM nginx:1.27-alpine
+
+COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
+COPY teapot-ai-web/dist/ /usr/share/nginx/html/
+
+EXPOSE 80

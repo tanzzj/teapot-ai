@@ -1,0 +1,92 @@
+# Teapot AI 本地/单机容器编排：mysql + redis + 后端 + 前端 nginx。
+# 用法见 docker/README.md。密钥全部走根目录 .env（compose 自动读取），不要把 .env 提交。
+name: teapot-ai
+
+services:
+  mysql:
+    image: mysql:8.4
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set in .env}
+      MYSQL_DATABASE: teapot_ai
+      MYSQL_USER: teapot_ai
+      MYSQL_PASSWORD: ${TEAPOT_AI_DB_PASSWORD:?set in .env}
+    volumes:
+      - mysql-data:/var/lib/mysql
+      # 首次初始化空卷时按版本号顺序建表（脚本只在这一刻跑，已有数据卷不会重复执行）
+      - ./sql:/sql:ro
+      - ./docker/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    # 只在 compose 内部网络可达，不对外发布端口：记忆文件系统默认走 redis（prod 配置），
+    # 无密码的 redis 暴露到宿主机端口等于把会话数据裸奔。
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    restart: unless-stopped
+
+  teapot:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: teapot-app:local
+    environment:
+      # 环境变量优先级高于 application-prod.yml，所以库地址/日志路径在这里改，不用动配置文件
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
+      SPRING_DATASOURCE_URL: "jdbc:mysql://mysql:3306/teapot_ai?useUnicode=true&characterEncoding=utf8&serverTimezone=GMT%2B8&useSSL=false&allowPublicKeyRetrieval=true&zeroDateTimeBehavior=CONVERT_TO_NULL"
+      SPRING_DATASOURCE_PASSWORD: ${TEAPOT_AI_DB_PASSWORD}
+      TEAPOT_AI_AGENTSCOPE_DATASOURCE_URL: "jdbc:mysql://mysql:3306/agentscope?useUnicode=true&characterEncoding=utf8&serverTimezone=GMT%2B8&useSSL=false&allowPublicKeyRetrieval=true"
+      TEAPOT_AI_AGENTSCOPE_REDIS_HOST: redis
+      # 密钥与可选链路开关，均从 .env 透传；镜像与仓库里都不落值
+      TEAPOT_AI_DB_PASSWORD: ${TEAPOT_AI_DB_PASSWORD}
+      RBAC_JWT_SECRET: ${RBAC_JWT_SECRET:?set in .env}
+      TEAPOT_SECRET_KEY: ${TEAPOT_SECRET_KEY:?set in .env}
+      TEAPOT_REDIS_MEMORY_STORE: ${TEAPOT_REDIS_MEMORY_STORE:-true}
+      TEAPOT_REDIS_SESSION_STORE: ${TEAPOT_REDIS_SESSION_STORE:-false}
+      TEAPOT_REDIS_PASSWORD: ${TEAPOT_REDIS_PASSWORD:-}
+      DASHSCOPE_API_KEY: ${DASHSCOPE_API_KEY:-}
+      E2B_API_KEY: ${E2B_API_KEY:-}
+      TYPESAFE_API_KEY: ${TYPESAFE_API_KEY:-}
+      SANDBOX_LINK: ${SANDBOX_LINK:-e2b}
+      SANDBOX_E2B_ENABLED: ${SANDBOX_E2B_ENABLED:-false}
+      SANDBOX_AGENTRUN_ENABLED: ${SANDBOX_AGENTRUN_ENABLED:-false}
+      STORAGE_OSS_ENABLED: ${STORAGE_OSS_ENABLED:-false}
+      SKILL_OSS_ENABLED: ${SKILL_OSS_ENABLED:-false}
+      GIT_SKILL_ENABLED: ${GIT_SKILL_ENABLED:-false}
+      TEAPOT_WORKSPACE_WHITELIST: ${TEAPOT_WORKSPACE_WHITELIST:-}
+    volumes:
+      - teapot-workspace:/app/workspace
+      - teapot-logs:/app/logs
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+    image: teapot-web:local
+    ports:
+      # 只绑回环：对外发布交给宿主 nginx/Caddy，或明确改成 80:80
+      - "${TEAPOT_HTTP_PORT:-8080}:80"
+    depends_on:
+      - teapot
+    restart: unless-stopped
+
+volumes:
+  mysql-data:
+  redis-data:
+  teapot-workspace:
+  teapot-logs:

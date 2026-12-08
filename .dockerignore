@@ -1,0 +1,20 @@
+# 构建上下文只保留两个 Dockerfile 真正 COPY 的东西，其余一律不进上下文
+# （否则 teapot-ai-server 下各模块的 target/ 加上 node_modules 会把上下文撑到 GB 级）。
+.git/
+.idea/
+.qoder/
+.env
+*.log
+History/
+bench/
+docs/
+
+**/node_modules/
+
+# target/ 里只留 start 模块的 fat jar
+**/target/*
+!teapot-ai-server/teapot-ai-start/target/app.jar
+
+# 前端只留构建产物
+teapot-ai-web/dist.zip
+teapot-ai-web/*.md
