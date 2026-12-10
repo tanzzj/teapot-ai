@@ -172,6 +172,8 @@ export interface AgentA2uiConfig {
   appendPreference?: string;
   /** 渲染子模型显式关闭思考（DashScope enableThinking=false）；关闭 = 子模型跟随主模型实例 */
   renderNoThinking?: boolean;
+  /** 渲染后直接返回（returnDirect）：开启时 a2ui_render 成功后跳过主模型收尾推理，直接将 Envelope 作为助手回复输出 */
+  returnDirect?: boolean;
 }
 
 /**

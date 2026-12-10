@@ -778,6 +778,7 @@ export default function AgentDetailPage() {
           surfacePersistEnabled: a2ui.surfacePersistEnabled !== false,
           appendPreference: a2ui.appendPreference,
           renderNoThinking: a2ui.renderNoThinking === true,
+          returnDirect: a2ui.returnDirect === true,
         },
         // 意图守卫：规则列表回显成多行文本；阈值/拒答文案未配置时留空跟随 SDK 默认
         guard: {
@@ -1072,6 +1073,9 @@ export default function AgentDetailPage() {
         }
         if (a2uiOut.renderNoThinking !== true) {
           delete a2uiOut.renderNoThinking;
+        }
+        if (a2uiOut.returnDirect !== true) {
+          delete a2uiOut.returnDirect;
         }
         feature.a2ui = a2uiOut;
       }
@@ -2105,6 +2109,16 @@ export default function AgentDetailPage() {
                             label="渲染子模型关闭思考"
                             valuePropName="checked"
                             tooltip="渲染子 Agent 输出结构化组件树，思考只会拖慢渲染：开启后子模型显式下发 enable_thinking=false（qwen3 混合思考模型不传参数时服务端默认开启思考）；关闭 = 子模型跟随主模型实例，思考随 Agent 级配置"
+                          >
+                            <Switch />
+                          </Form.Item>
+                        </Col>
+                        <Col xs={24} sm={8}>
+                          <Form.Item
+                            name={['a2ui', 'returnDirect']}
+                            label="渲染后直接返回"
+                            valuePropName="checked"
+                            tooltip="开启后 a2ui_render 成功时跳过主模型收尾推理，直接将生成的 A2UI Envelope 作为最终助手回复输出"
                           >
                             <Switch />
                           </Form.Item>

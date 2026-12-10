@@ -632,6 +632,9 @@ public class AgentBuilder {
         if (notBlank(cfg.getAppendPreference())) {
             cb.appendPreference(cfg.getAppendPreference().trim());
         }
+        if (cfg.getReturnDirect() != null) {
+            cb.returnDirect(cfg.getReturnDirect());
+        }
         A2uiConfig config = cb.build();
         A2uiMiddleware a2ui = null;
         try {

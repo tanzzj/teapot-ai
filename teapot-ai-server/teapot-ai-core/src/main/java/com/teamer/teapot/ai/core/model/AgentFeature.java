@@ -970,6 +970,11 @@ public class AgentFeature {
          * 留空/false = 不覆写，子模型跟随 Agent 主模型实例（思考随 Agent 级配置）。
          */
         private Boolean renderNoThinking;
+        /**
+         * 渲染后直接返回（SDK A2uiConfig.returnDirect）：开启时 a2ui_render 成功后跳过主模型收尾推理，
+         * 直接将生成的 Envelope 作为闭合 ASSISTANT 消息输出；留空/false = 交给主模型收尾。
+         */
+        private Boolean returnDirect;
     }
 
     /**
