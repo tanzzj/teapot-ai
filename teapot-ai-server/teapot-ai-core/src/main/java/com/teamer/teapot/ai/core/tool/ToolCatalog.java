@@ -12,7 +12,7 @@ import io.agentscope.harness.agent.tool.MemoryGetTool;
 import io.agentscope.harness.agent.tool.MemorySaveTool;
 import io.agentscope.harness.agent.tool.MemorySearchTool;
 import io.agentscope.harness.agent.tool.PlanModeTools;
-import io.agentscope.harness.agent.tool.SessionSearchTool;
+import io.agentscope.harness.agent.tool.ThreadHistoryTool;
 import io.agentscope.harness.agent.tool.ShellExecuteTool;
 import io.agentscope.harness.agent.tool.TaskTool;
 import io.agentscope.harness.agent.tool.WaitAsyncResultsTool;
@@ -59,7 +59,7 @@ public final class ToolCatalog {
             MemorySearchTool.class,
             MemoryGetTool.class,
             MemorySaveTool.class,
-            SessionSearchTool.class,
+            ThreadHistoryTool.class,
             WebTools.class,
             WaitAsyncResultsTool.class,
             AgentSpawnTool.class,

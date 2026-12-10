@@ -67,7 +67,7 @@ import io.agentscope.harness.agent.memory.compaction.ToolResultEvictionConfig;
 import io.agentscope.harness.agent.sandbox.WorkspaceSpec;
 import io.agentscope.harness.agent.sandbox.snapshot.LocalSnapshotSpec;
 import io.agentscope.harness.agent.sandbox.snapshot.NoopSnapshotSpec;
-import io.agentscope.harness.agent.session.WorkspaceSessionLogStore;
+import io.agentscope.harness.agent.journal.WorkspaceThreadJournalStore;
 import io.agentscope.harness.agent.tools.McpServerConfig;
 import io.agentscope.harness.agent.tools.McpServerRegistrar;
 import io.agentscope.harness.agent.tools.ToolsConfig;
@@ -235,7 +235,7 @@ public class AgentBuilder {
                 .stateStore(stateStore)
                 // 框架 2.1.0 起默认 EVENT_LOG，会把消息落本地 journal 而非 MySQL stateStore，
                 // 与 ChatSessionService 只读 stateStore 的链路错位 → 历史空白；强制 legacy 兼容模式回写 MySQL
-                .legacySessionHistory(true)
+                .journalEnabled(false)
                 .skillRepositories(repos)
                 .skillFilter(skillFilter);
         // compaction：trigger/keep 任一为 -1 表示关闭压缩，其余走既有配置
@@ -309,7 +309,7 @@ public class AgentBuilder {
                 // durable sessionStorage，未注入时整轮调用直接抛 UnsupportedOperationException
                 // （上游 a2cbea5c 起 WorkspaceSessionLogStore 不再隐式用工作区后端）。
                 // 落本地磁盘 journal 目录，与沙箱生命周期解耦。
-                builder.sessionLogStore(new WorkspaceSessionLogStore(
+                builder.threadJournalStore(new WorkspaceThreadJournalStore(
                         new LocalFilesystem(workspace.resolve("journal"))));
                 log.info("沙箱 Agent 记忆已统一路由到 Redis agentKey={} isolationScope={}", agentKey, scope);
             } else {
