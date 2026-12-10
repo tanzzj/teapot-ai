@@ -281,8 +281,10 @@ function createRunParser() {
           for (let i = state.timeline.length - 1; i >= 0; i--) {
             const tid = state.timeline[i];
             const t = state.tools.get(tid);
-            if (t && t.name === 'a2ui_render' && !parseEnvelope(t.result)) {
-              t.result = state.answerText;
+            if (t && t.name === 'a2ui_render') {
+              if (!parseEnvelope(t.result)) {
+                t.result = state.answerText;
+              }
               directHandled = true;
               break;
             }

@@ -243,8 +243,10 @@ export function toTemplateMessages(items: SessionMessageItem[]) {
           if (item.type !== 'tool_call_output') continue;
           const contentArr = item.content as { data?: { name?: string; output?: string } }[] | undefined;
           const d = contentArr?.[0]?.data;
-          if (d?.name === 'a2ui_render' && !parseEnvelope(d.output)) {
-            d.output = m.text;
+          if (d?.name === 'a2ui_render') {
+            if (!parseEnvelope(d.output)) {
+              d.output = m.text;
+            }
             backfilled = true;
             break;
           }
