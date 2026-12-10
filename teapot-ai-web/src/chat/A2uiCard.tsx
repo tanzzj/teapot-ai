@@ -218,6 +218,7 @@ export function A2uiCard({ data, readOnly }: { data: RuntimeMessageLike; readOnl
     <>
       {toolCall}
       <CardShell
+        fill
         header={headerRow(
           isAsk ? <QuestionCircleOutlined /> : <AppstoreOutlined />,
           isAsk ? '请确认' : '',

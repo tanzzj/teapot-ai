@@ -94,14 +94,17 @@ function extractTodos(argsStr: string): TodoItem[] {
   return [];
 }
 
-/** 计划卡片外壳（与聊天区玻璃拟态风格一致） */
-export function CardShell(props: { header: React.ReactNode; children: React.ReactNode }) {
+/** 卡片外壳（与聊天区玻璃拟态风格一致）；fill 让卡片占满气泡宽度（内容含百分比宽度的 surface 时必需） */
+export function CardShell(props: { header: React.ReactNode; children: React.ReactNode; fill?: boolean }) {
   return (
     <div
       style={{
         margin: '2px 0',
         padding: '10px 14px',
         maxWidth: 640,
+        // 气泡容器是 align-items:flex-start 的纵向 flex，不给宽度就收缩到内容宽，
+        // surface 里的 width:100%（图表/表格）会跟着塌成一小条
+        ...(props.fill ? { width: '100%', boxSizing: 'border-box' as const } : null),
         borderRadius: 12,
         border: '1px solid rgba(26, 26, 29, 0.08)',
         background: 'rgba(255, 255, 255, 0.72)',
