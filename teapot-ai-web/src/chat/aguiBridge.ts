@@ -1,4 +1,5 @@
 import { ACCESS_TOKEN_KEY } from '../api/http';
+import { parseEnvelope } from '../a2ui/envelope';
 import { consumeResume, registerInterrupts, resetForRun } from './askUserStore';
 
 /**
@@ -143,9 +144,16 @@ function createRunParser() {
       case 'TEXT_MESSAGE_CONTENT':
       case 'TEXT_MESSAGE_CHUNK': {
         state.answerText += delta;
+        if (!state.timeline.includes(ANSWER_MSG_ID)) {
+          mark(ANSWER_MSG_ID);
+        }
+        // returnDirect 模式下 assistant 文本直接携带 A2UI Envelope JSON：暂缓创建文本气泡，
+        // 待 RUN_FINISHED 判断是合规信封则回填给 a2ui_render 卡片，避免原始 JSON 闪烁
+        if (!state.answerStarted && state.answerText.trimStart().startsWith('{')) {
+          return heartbeat();
+        }
         if (!state.answerStarted) {
           state.answerStarted = true;
-          mark(ANSWER_MSG_ID);
           // 首段：必须先建立消息本体，后续 content 增量才能按 msg_id 寻址
           return {
             object: 'message',
@@ -263,6 +271,33 @@ function createRunParser() {
       }
 
       case 'RUN_FINISHED': {
+        // returnDirect: 若最终 assistant 文本是合法 A2UI Envelope，回填到本轮最后一个尚未携带
+        // 合法信封的 a2ui_render 工具结果上，并跳过原始 JSON 文本气泡；若本轮无 a2ui_render，
+        // 则在原位补一条合成的 a2ui_render 工具卡。
+        const directEnv = state.answerText ? parseEnvelope(state.answerText) : null;
+        let directHandled = false;
+        let syntheticDirectId: string | null = null;
+        if (directEnv) {
+          for (let i = state.timeline.length - 1; i >= 0; i--) {
+            const tid = state.timeline[i];
+            const t = state.tools.get(tid);
+            if (t && t.name === 'a2ui_render' && !parseEnvelope(t.result)) {
+              t.result = state.answerText;
+              directHandled = true;
+              break;
+            }
+          }
+          if (!directHandled) {
+            syntheticDirectId = `a2ui-direct-${Date.now()}`;
+            state.tools.set(syntheticDirectId, {
+              name: 'a2ui_render',
+              args: '{}',
+              result: state.answerText,
+            });
+            directHandled = true;
+          }
+        }
+
         // 收尾：回传完整 output（全部置 completed）。模板按 id 合并这批全量块，
         // 数组顺序就是最终展示顺序，所以必须按 timeline 走（SPEC §29.11）——
         // 早先是「全部 reasoning → 全部 tool_call → 正文」三段分组，
@@ -270,7 +305,41 @@ function createRunParser() {
         const output: RuntimeChunk[] = [];
         for (const id of state.timeline) {
           if (id === ANSWER_MSG_ID) {
-            if (state.answerStarted) {
+            if (directHandled) {
+              if (syntheticDirectId) {
+                const synth = state.tools.get(syntheticDirectId)!;
+                output.push({
+                  object: 'message',
+                  id: syntheticDirectId,
+                  role: 'assistant',
+                  type: 'tool_call',
+                  status: 'completed',
+                  content: [{
+                    object: 'content',
+                    type: 'data',
+                    msg_id: syntheticDirectId,
+                    status: 'completed',
+                    data: { name: synth.name, call_id: syntheticDirectId, arguments: synth.args },
+                  }],
+                });
+                output.push({
+                  object: 'message',
+                  id: `${syntheticDirectId}-output`,
+                  role: 'assistant',
+                  type: 'tool_call_output',
+                  status: 'completed',
+                  content: [{
+                    object: 'content',
+                    type: 'data',
+                    msg_id: `${syntheticDirectId}-output`,
+                    status: 'completed',
+                    data: { name: synth.name, call_id: syntheticDirectId, output: synth.result ?? '' },
+                  }],
+                });
+              }
+              continue;
+            }
+            if (state.answerStarted || state.answerText.length > 0) {
               output.push({
                 object: 'message',
                 id: ANSWER_MSG_ID,

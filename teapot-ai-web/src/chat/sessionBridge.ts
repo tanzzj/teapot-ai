@@ -7,6 +7,7 @@ import { sessionHistory, sessionHistoryMessages, deleteSessionHistory } from '..
 import type { SessionHistoryItem } from '../types';
 import type { SessionMessageItem } from '../api/session';
 import { http } from '../api/http';
+import { parseEnvelope } from '../a2ui/envelope';
 import { useAuthStore } from '../store/auth';
 
 /**
@@ -235,6 +236,38 @@ export function toTemplateMessages(items: SessionMessageItem[]) {
         }],
       });
     } else if (m.type === 'text' && m.text) {
+      if (parseEnvelope(m.text)) {
+        let backfilled = false;
+        for (let i = output.length - 1; i >= 0; i--) {
+          const item = output[i];
+          if (item.type !== 'tool_call_output') continue;
+          const contentArr = item.content as { data?: { name?: string; output?: string } }[] | undefined;
+          const d = contentArr?.[0]?.data;
+          if (d?.name === 'a2ui_render' && !parseEnvelope(d.output)) {
+            d.output = m.text;
+            backfilled = true;
+            break;
+          }
+        }
+        if (!backfilled) {
+          const synthId = `${mid}-a2ui`;
+          output.push({
+            id: synthId, role: 'assistant', type: 'tool_call', status: 'completed',
+            content: [{
+              object: 'content', type: 'data', msg_id: synthId, status: 'completed',
+              data: { name: 'a2ui_render', call_id: synthId, arguments: '{}' },
+            }],
+          });
+          output.push({
+            id: `${synthId}-output`, role: 'assistant', type: 'tool_call_output', status: 'completed',
+            content: [{
+              object: 'content', type: 'data', msg_id: `${synthId}-output`, status: 'completed',
+              data: { name: 'a2ui_render', call_id: synthId, output: m.text },
+            }],
+          });
+        }
+        continue;
+      }
       output.push({
         id: mid, role: 'assistant', type: 'message', status: 'completed',
         content: [{ object: 'content', type: 'text', text: m.text, msg_id: mid, status: 'completed' }],
