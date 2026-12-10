@@ -557,7 +557,7 @@ public class AgentBuilder {
             if (tool == null || tool instanceof MediaArtifactPersistTool) {
                 continue;
             }
-            toolkit.registerAgentTool(new MediaArtifactPersistTool(tool, agentKey, imageStorageRouter));
+            toolkit.replaceAgentTool(new MediaArtifactPersistTool(tool, agentKey, imageStorageRouter));
             wrapped++;
         }
         log.info("生成产物转存装饰器已挂载 agentKey={} 覆盖工具数={}", agentKey, wrapped);
